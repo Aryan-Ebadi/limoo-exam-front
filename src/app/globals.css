@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-primary: #00c457;
+  --color-secondary: #60a5fa;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-vazirmatn), "Tahoma", "Arial", sans-serif;
+  direction: rtl;
+}
+
+.custom-calendar {
+  direction: rtl;
+  font-family: var(--font-vazirmatn), "Tahoma", "Arial", sans-serif;
+  z-index: 99999 !important;
+}
+
+.DatePicker__calendarContainer {
+  direction: rtl;
+  z-index: 99999 !important;
+  position: relative !important;
+}
+
+.DatePicker__day {
+  font-family: var(--font-vazirmatn), "Tahoma", "Arial", sans-serif;
+}
+
+.DatePicker__calendarContainer,
+.DatePicker__calendar,
+.DatePicker__wrapper,
+.DatePicker__calendarContainer > div {
+  z-index: 99999 !important;
+  position: relative !important;
+}
+
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23333' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 0.75rem center;
+  padding-left: 2.5rem;
+  outline: none;
+  border: 1px solid #d1d5db;
+  border-radius: 0.75rem;
+}
+
+select.time-select-24 {
+  background-image: none;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}
+
+select::-ms-expand {
+  display: none;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+}
+
+/* TipTap rich text editor (RTL) */
+.rich-text-editor-content {
+  direction: rtl;
+  text-align: right;
+  font-family: var(--font-vazirmatn), "Tahoma", "Arial", sans-serif;
+}
+
+.rich-text-editor-content p {
+  margin: 0.35rem 0;
+}
+
+.rich-text-editor-content ul {
+  list-style: disc;
+  padding-right: 1.4rem;
+  margin: 0.4rem 0;
+}
+
+.rich-text-editor-content ol {
+  list-style: decimal;
+  padding-right: 1.4rem;
+  margin: 0.4rem 0;
+}
+
+.rich-text-editor-content blockquote {
+  border-right: 3px solid #00c457;
+  padding-right: 0.85rem;
+  margin: 0.5rem 0;
+  color: #4b5563;
+  background: #f9fafb;
+  border-radius: 0.5rem;
+}
+
+.rich-text-editor-content h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0.55rem 0;
+}
+
+.rich-text-editor-content h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0.45rem 0;
+}
+
+.rich-text-editor-content .is-empty::before,
+.rich-text-editor-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: #9ca3af;
+  float: right;
+  height: 0;
+  pointer-events: none;
+}
+
+.tiptap-mathematics-render {
+  cursor: pointer;
+  border-radius: 0.35rem;
+  transition: background-color 0.15s ease;
+}
+
+.tiptap-mathematics-render--editable:hover {
+  background: rgba(0, 196, 87, 0.08);
+}
+
+.tiptap-mathematics-render[data-type="block-math"] {
+  display: block;
+  margin: 0.65rem 0;
+  padding: 0.55rem 0.75rem;
+  overflow-x: auto;
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  direction: ltr;
+  text-align: center;
+}
+
+.tiptap-mathematics-render[data-type="inline-math"] {
+  display: inline-block;
+  padding: 0 0.2rem;
+  direction: ltr;
+}

@@ -1,0 +1,27 @@
+import React from "react";
+
+function ExclamationMarkIcon({
+  width,
+  height,
+  fill,
+}: {
+  width?: string | number;
+  height?: string | number;
+  fill?: string;
+}) {
+  return (
+    <svg
+      width={width || "24"}
+      height={height || "24"}
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 15 15"
+    >
+      <path
+        fill={fill || "#FFFFFF"}
+        d="M7.5 10.75a.75.75 0 1 1 0 1.5a.75.75 0 0 1 0-1.5m-.017-8.5c.518 0 .931.43.911.948l-.188 5.607a.704.704 0 0 1-1.406 0l-.23-5.607a.91.91 0 0 1 .912-.948"
+      />
+    </svg>
+  );
+}
+
+export default ExclamationMarkIcon;

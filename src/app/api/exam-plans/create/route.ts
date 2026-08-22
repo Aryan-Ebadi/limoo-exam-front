@@ -1,0 +1,40 @@
+import axios from "axios";
+import { NextResponse } from "next/server";
+
+const upstreamBaseUrl = process.env.API_BASE_URL;
+
+export async function POST(request: Request) {
+  if (!upstreamBaseUrl) {
+    return NextResponse.json(
+      { message: "API_BASE_URL is not configured" },
+      { status: 500 },
+    );
+  }
+
+  try {
+    const body = await request.json();
+    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const description =
+      typeof body?.description === "string" ? body.description.trim() : "";
+
+    if (!name) {
+      return NextResponse.json(
+        { message: "نام برنامه الزامی است" },
+        { status: 400 },
+      );
+    }
+
+    const response = await axios.post(
+      `${upstreamBaseUrl}/exam-panel/create-exam-plan`,
+      { name, description: description || undefined },
+      { timeout: 15000 },
+    );
+
+    return NextResponse.json(response.data, { status: 200 });
+  } catch {
+    return NextResponse.json(
+      { message: "Failed to create exam plan" },
+      { status: 502 },
+    );
+  }
+}

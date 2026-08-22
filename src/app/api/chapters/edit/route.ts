@@ -1,0 +1,69 @@
+import axios from "axios";
+import { NextResponse } from "next/server";
+
+const upstreamBaseUrl = process.env.API_BASE_URL;
+
+function readString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+export async function PUT(request: Request) {
+  if (!upstreamBaseUrl) {
+    return NextResponse.json(
+      { message: "API_BASE_URL is not configured" },
+      { status: 500 },
+    );
+  }
+
+  try {
+    const body = await request.json();
+    const uuid = readString(body?.uuid);
+    const name = readString(body?.name);
+    const description = readString(body?.description);
+    const stepUUID = readString(body?.stepUUID);
+    const lessonUUID = readString(body?.lessonUUID);
+    const studyFieldUUID = readString(body?.studyFieldUUID);
+
+    if (!uuid) {
+      return NextResponse.json({ message: "شناسه فصل الزامی است" }, { status: 400 });
+    }
+    if (!name) {
+      return NextResponse.json({ message: "نام فصل الزامی است" }, { status: 400 });
+    }
+    if (!stepUUID) {
+      return NextResponse.json(
+        { message: "پایه تحصیلی الزامی است" },
+        { status: 400 },
+      );
+    }
+    if (!studyFieldUUID) {
+      return NextResponse.json(
+        { message: "رشته تحصیلی الزامی است" },
+        { status: 400 },
+      );
+    }
+    if (!lessonUUID) {
+      return NextResponse.json({ message: "درس الزامی است" }, { status: 400 });
+    }
+
+    const response = await axios.put(
+      `${upstreamBaseUrl}/exam-panel/edit-chapter`,
+      {
+        uuid,
+        name,
+        description,
+        stepUUID,
+        lessonUUID,
+        studyFieldUUID,
+      },
+      { timeout: 15000 },
+    );
+
+    return NextResponse.json(response.data, { status: 200 });
+  } catch {
+    return NextResponse.json(
+      { message: "Failed to update chapter" },
+      { status: 502 },
+    );
+  }
+}
