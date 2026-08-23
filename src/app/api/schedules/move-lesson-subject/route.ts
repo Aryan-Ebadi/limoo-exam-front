@@ -16,6 +16,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    const cookie = request.headers.get("cookie") || "";
     const body = await request.json();
     const examUUID = readString(body?.examUUID);
     const fromScheduleUUID = readString(body?.fromScheduleUUID);
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
     const response = await axios.post(
       `${upstreamBaseUrl}/exam-panel/move-schedule-lesson-subject`,
       payload,
-      { timeout: 15000 },
+      { timeout: 15000, headers: cookie ? { cookie } : undefined },
     );
 
     return NextResponse.json(response.data, { status: response.status });

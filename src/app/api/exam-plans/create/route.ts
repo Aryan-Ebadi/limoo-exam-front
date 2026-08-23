@@ -12,6 +12,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    const cookie = request.headers.get("cookie") || "";
     const body = await request.json();
     const name = typeof body?.name === "string" ? body.name.trim() : "";
     const description =
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
     const response = await axios.post(
       `${upstreamBaseUrl}/exam-panel/create-exam-plan`,
       { name, description: description || undefined },
-      { timeout: 15000 },
+      { timeout: 15000, headers: cookie ? { cookie } : undefined },
     );
 
     return NextResponse.json(response.data, { status: 200 });

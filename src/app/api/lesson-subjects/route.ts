@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    const cookie = request.headers.get("cookie") || "";
     const studyFieldUUID = request.nextUrl.searchParams.get("studyFieldUUID");
     const examUUID = request.nextUrl.searchParams.get("examUUID");
     const params: Record<string, string> = {};
@@ -20,10 +21,7 @@ export async function GET(request: NextRequest) {
 
     const response = await axios.get(
       `${upstreamBaseUrl}/exam-panel/lesson-subjects`,
-      {
-        params: Object.keys(params).length ? params : undefined,
-        timeout: 15000,
-      },
+      { params: Object.keys(params).length ? params : undefined, timeout: 15000, headers: cookie ? { cookie } : undefined },
     );
 
     return NextResponse.json(response.data, { status: 200 });

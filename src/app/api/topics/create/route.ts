@@ -16,6 +16,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    const cookie = request.headers.get("cookie") || "";
     const body = await request.json();
     const name = readString(body?.name);
     const description = readString(body?.description);
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
         lessonUUID,
         studyFieldUUID,
       },
-      { timeout: 15000 },
+      { timeout: 15000, headers: cookie ? { cookie } : undefined },
     );
 
     return NextResponse.json(response.data, { status: 200 });

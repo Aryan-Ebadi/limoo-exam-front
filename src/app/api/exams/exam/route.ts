@@ -20,9 +20,11 @@ export async function GET(request: NextRequest) {
   }
 
   try {
+    const cookie = request.headers.get("cookie") || "";
     const response = await axios.get(`${upstreamBaseUrl}/exam-panel/exam`, {
       params: { uuid },
       timeout: 15000,
+      headers: cookie ? { cookie } : undefined,
     });
 
     return NextResponse.json(response.data, { status: 200 });

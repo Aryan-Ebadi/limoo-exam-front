@@ -48,11 +48,24 @@ import {
   remainingSecondsUntil,
   useServerClock,
 } from "@/lib/exam/serverClock";
+import { hashStringToOffset } from "@/lib/exam/answerMapper";
 
 const PANEL_EXAMS_URL =
   process.env.NEXT_PUBLIC_PANEL_URL || "http://localhost:5050/panel/exams";
 const PANEL_LOGIN_URL =
   process.env.NEXT_PUBLIC_PANEL_LOGIN_URL || "http://localhost:5050/panel/login";
+
+/**
+ * فاصلهٔ همگام‌سازی ساعت با سرور.
+ *
+ * تایمر محلی با ساعت مونوتونیک کار می‌کند و به این poll وابسته نیست؛ این
+ * درخواست فقط برای تصحیح انحراف و دیدن تمدید مهلت توسط مدیر است. با ۱۰۰ هزار
+ * کاربر، هر ۳۰ ثانیه یعنی ۳۳۰۰ درخواست بر ثانیه فقط برای همین کار.
+ */
+const SESSION_SYNC_MS = Math.max(
+  15000,
+  Number(process.env.NEXT_PUBLIC_EXAM_SESSION_SYNC_MS) || 60000,
+);
 
 function overlapNavKey(parentUUID: string) {
   return `overlap:${parentUUID}`;
@@ -832,7 +845,7 @@ export default function ExamTakePage() {
   useEffect(() => {
     if (loading || isCompleting || !exam.hydrated) return;
 
-    const syncTimer = window.setInterval(async () => {
+    const runSync = async () => {
       if (completingRef.current) return;
       try {
         const response = await getStudentExamSession(examUUID);
@@ -865,12 +878,31 @@ export default function ExamTakePage() {
       } catch {
         // silent sync failure
       }
-    }, 30000);
+    };
 
-    return () => window.clearInterval(syncTimer);
+    // بدون jitter، همهٔ دانش‌آموزانی که با هم صفحه را باز کرده‌اند دقیقاً هم‌فاز
+    // poll می‌زنند و به‌جای بار یکنواخت، هر یک دقیقه یک موج تیز می‌سازند.
+    const offset = hashStringToOffset(
+      exam.attemptUUID || examUUID,
+      SESSION_SYNC_MS,
+    );
+
+    let intervalId: number | null = null;
+    const timeoutId = window.setTimeout(() => {
+      void runSync();
+      intervalId = window.setInterval(() => {
+        void runSync();
+      }, SESSION_SYNC_MS);
+    }, offset);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      if (intervalId) window.clearInterval(intervalId);
+    };
   }, [
     dispatch,
     exam.hydrated,
+    exam.attemptUUID,
     examUUID,
     isCompleting,
     loading,
@@ -1149,7 +1181,7 @@ export default function ExamTakePage() {
             ) : (
               <button
                 type="button"
-                onClick={loadQuestions}
+                onClick={() => void loadQuestions()}
                 className="rounded-2xl bg-primary px-5 py-2.5 text-sm font-bold text-white"
               >
                 تلاش دوباره

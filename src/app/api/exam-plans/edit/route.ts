@@ -12,6 +12,7 @@ export async function PUT(request: Request) {
   }
 
   try {
+    const cookie = request.headers.get("cookie") || "";
     const body = await request.json();
     const uuid = typeof body?.uuid === "string" ? body.uuid.trim() : "";
     const name = typeof body?.name === "string" ? body.name.trim() : "";
@@ -28,7 +29,7 @@ export async function PUT(request: Request) {
     const response = await axios.put(
       `${upstreamBaseUrl}/exam-panel/edit-exam-plan`,
       { uuid, name, description },
-      { timeout: 15000 },
+      { timeout: 15000, headers: cookie ? { cookie } : undefined },
     );
 
     return NextResponse.json(response.data, { status: 200 });

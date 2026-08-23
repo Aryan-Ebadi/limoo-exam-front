@@ -12,6 +12,7 @@ export async function DELETE(request: Request) {
   }
 
   try {
+    const cookie = request.headers.get("cookie") || "";
     const body = await request.json();
     const uuid = typeof body?.uuid === "string" ? body.uuid.trim() : "";
 
@@ -27,6 +28,7 @@ export async function DELETE(request: Request) {
       {
         data: { uuid },
         timeout: 15000,
+        headers: cookie ? { cookie } : undefined,
       },
     );
 

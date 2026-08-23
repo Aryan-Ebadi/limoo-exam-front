@@ -5,14 +5,18 @@ interface NamedEntity {
   name: string;
 }
 
+/**
+ * بک‌اند این فیلدها را گاهی populate‌شده و گاهی فقط به‌صورت uuid برمی‌گرداند،
+ * و در برخی پاسخ‌ها uuid اصلاً وجود ندارد؛ پس ورودی باید ساختار جزئی را هم بپذیرد.
+ */
 export function getEntityUuid(
-  entity: NamedEntity | string | undefined,
+  entity: Partial<NamedEntity> | string | undefined | null,
   explicitUuid?: string,
 ): string {
   if (explicitUuid) return explicitUuid;
   if (!entity) return "";
   if (typeof entity === "string") return entity;
-  return entity.uuid;
+  return entity.uuid ?? "";
 }
 
 export interface ChapterDto {

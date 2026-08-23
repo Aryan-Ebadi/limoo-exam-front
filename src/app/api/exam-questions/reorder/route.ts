@@ -12,11 +12,12 @@ export async function PUT(request: Request) {
   }
 
   try {
+    const cookie = request.headers.get("cookie") || "";
     const body = await request.json();
     const response = await axios.put(
       `${upstreamBaseUrl}/exam-panel/reorder-exam-questions`,
       body,
-      { timeout: 15000 },
+      { timeout: 15000, headers: cookie ? { cookie } : undefined },
     );
     return NextResponse.json(response.data, { status: response.status });
   } catch (error) {

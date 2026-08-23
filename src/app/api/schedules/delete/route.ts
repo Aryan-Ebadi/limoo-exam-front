@@ -16,6 +16,7 @@ export async function DELETE(request: Request) {
   }
 
   try {
+    const cookie = request.headers.get("cookie") || "";
     const body = await request.json();
     const examUUID = readString(body?.examUUID);
     const scheduleUUID = readString(body?.scheduleUUID);
@@ -32,6 +33,7 @@ export async function DELETE(request: Request) {
       {
         data: { examUUID, scheduleUUID },
         timeout: 15000,
+        headers: cookie ? { cookie } : undefined,
       },
     );
 

@@ -16,6 +16,7 @@ export async function PUT(request: Request) {
   }
 
   try {
+    const cookie = request.headers.get("cookie") || "";
     const body = await request.json();
     const examUUID = readString(body?.examUUID);
     const scheduleUUID = readString(body?.scheduleUUID);
@@ -45,7 +46,7 @@ export async function PUT(request: Request) {
         duration: Number.isFinite(duration) ? duration : undefined,
         order: Number.isFinite(order) ? order : undefined,
       },
-      { timeout: 15000 },
+      { timeout: 15000, headers: cookie ? { cookie } : undefined },
     );
 
     return NextResponse.json(response.data, { status: response.status });

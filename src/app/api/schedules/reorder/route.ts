@@ -16,6 +16,7 @@ export async function PUT(request: Request) {
   }
 
   try {
+    const cookie = request.headers.get("cookie") || "";
     const body = await request.json();
     const examUUID = readString(body?.examUUID);
     const items = Array.isArray(body?.items) ? body.items : [];
@@ -30,7 +31,7 @@ export async function PUT(request: Request) {
     const response = await axios.put(
       `${upstreamBaseUrl}/exam-panel/reorder-schedules`,
       { examUUID, items },
-      { timeout: 15000 },
+      { timeout: 15000, headers: cookie ? { cookie } : undefined },
     );
 
     return NextResponse.json(response.data, { status: response.status });
