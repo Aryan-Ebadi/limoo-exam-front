@@ -1,3 +1,7 @@
+import { EXAM_STATUSES, type ExamStoredStatus } from "@/lib/exam/statuses";
+
+export { EXAM_STATUSES, type ExamStoredStatus };
+
 export type ExamLifecyclePhase =
   | "draft"
   | "not-held"
@@ -83,10 +87,33 @@ export function getExamLifecycleLabel(phase: ExamLifecyclePhase): string {
     case "not-held":
       return "در انتظار برگزاری";
     case "draft":
-      return "پیش‌نویس";
+      return "پیش نویس";
     default:
       return "";
   }
+}
+
+/** وضعیت قابل انتخاب در فرم ویرایش — از فاز چرخه عمر یا مقدار ذخیره‌شده */
+export function resolveEditableExamStatus(
+  bounds: ExamTimeBounds,
+  storedStatus?: string | null,
+  now: Date = new Date(),
+): ExamStoredStatus {
+  const phase = resolveExamLifecyclePhase(bounds, storedStatus, now);
+  const label = getExamLifecycleLabel(phase);
+
+  if ((EXAM_STATUSES as readonly string[]).includes(label)) {
+    return label as ExamStoredStatus;
+  }
+
+  if (
+    storedStatus &&
+    (EXAM_STATUSES as readonly string[]).includes(storedStatus)
+  ) {
+    return storedStatus as ExamStoredStatus;
+  }
+
+  return "پیش نویس";
 }
 
 export function getExamLifecycleStyles(phase: ExamLifecyclePhase): string {

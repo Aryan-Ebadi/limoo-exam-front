@@ -14,7 +14,54 @@ import TextAlign from "@tiptap/extension-text-align";
 import { TextStyle, Color, FontSize } from "@tiptap/extension-text-style";
 import { Mathematics } from "@tiptap/extension-mathematics";
 import Placeholder from "@tiptap/extension-placeholder";
+import Image from "@tiptap/extension-image";
+import toast from "react-hot-toast";
+import { uploadQuestionImage } from "@/lib/api/questions";
 import "katex/dist/katex.min.css";
+
+type ImageAlign = "left" | "center" | "right";
+
+const AlignedImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      align: {
+        default: "center" as ImageAlign,
+        parseHTML: (element) => {
+          const align = element.getAttribute("data-align");
+          if (align === "left" || align === "center" || align === "right") {
+            return align;
+          }
+          return "center";
+        },
+        renderHTML: (attributes) => {
+          const align =
+            attributes.align === "left" ||
+            attributes.align === "right" ||
+            attributes.align === "center"
+              ? attributes.align
+              : "center";
+          return { "data-align": align };
+        },
+      },
+    };
+  },
+});
+
+function setContentAlignment(editor: Editor, alignment: ImageAlign) {
+  if (editor.isActive("image")) {
+    editor.chain().focus().updateAttributes("image", { align: alignment }).run();
+    return;
+  }
+  editor.chain().focus().setTextAlign(alignment).run();
+}
+
+function isAlignmentActive(editor: Editor, alignment: ImageAlign) {
+  if (editor.isActive("image")) {
+    return editor.isActive("image", { align: alignment });
+  }
+  return editor.isActive({ textAlign: alignment });
+}
 
 type RichTextEditorProps = {
   value: string;
@@ -22,6 +69,7 @@ type RichTextEditorProps = {
   placeholder?: string;
   minHeightClassName?: string;
   className?: string;
+  fillHeight?: boolean;
 };
 
 type MathDialogState = {
@@ -72,11 +120,43 @@ export function normalizeRichTextValue(value: string): string {
 }
 
 export function isRichTextEmpty(value: string): boolean {
-  const normalized = normalizeRichTextValue(value)
+  const html = normalizeRichTextValue(value);
+  if (/<img\b/i.test(html)) return false;
+  const normalized = html
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/g, " ")
     .trim();
   return normalized.length === 0;
+}
+
+type RichTextPreviewProps = {
+  value: string;
+  className?: string;
+  emptyLabel?: string;
+};
+
+export function RichTextPreview({
+  value,
+  className = "",
+  emptyLabel = "پاسخ تحلیلی وارد نشده",
+}: RichTextPreviewProps) {
+  if (isRichTextEmpty(value)) {
+    return (
+      <p className={`text-sm text-gray-400 italic ${className}`.trim()}>
+        {emptyLabel}
+      </p>
+    );
+  }
+
+  return (
+    <div
+      className={`rich-text-editor-content text-sm leading-7 text-gray-800 ${className}`.trim()}
+      dir="rtl"
+      dangerouslySetInnerHTML={{
+        __html: normalizeRichTextValue(value),
+      }}
+    />
+  );
 }
 
 function ToolbarButton({
@@ -118,10 +198,15 @@ function Divider() {
 function EditorToolbar({
   editor,
   onOpenMath,
+  onInsertImage,
+  uploadingImage,
 }: {
   editor: Editor;
   onOpenMath: (mode: "inline" | "block") => void;
+  onInsertImage: (file: File) => void;
+  uploadingImage: boolean;
 }) {
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const currentFontSize =
     (editor.getAttributes("textStyle").fontSize as string | undefined) || "";
 
@@ -252,22 +337,22 @@ function EditorToolbar({
 
       <ToolbarButton
         title="تراز راست"
-        active={editor.isActive({ textAlign: "right" })}
-        onClick={() => editor.chain().focus().setTextAlign("right").run()}
+        active={isAlignmentActive(editor, "right")}
+        onClick={() => setContentAlignment(editor, "right")}
       >
         راست
       </ToolbarButton>
       <ToolbarButton
         title="تراز وسط"
-        active={editor.isActive({ textAlign: "center" })}
-        onClick={() => editor.chain().focus().setTextAlign("center").run()}
+        active={isAlignmentActive(editor, "center")}
+        onClick={() => setContentAlignment(editor, "center")}
       >
         وسط
       </ToolbarButton>
       <ToolbarButton
         title="تراز چپ"
-        active={editor.isActive({ textAlign: "left" })}
-        onClick={() => editor.chain().focus().setTextAlign("left").run()}
+        active={isAlignmentActive(editor, "left")}
+        onClick={() => setContentAlignment(editor, "left")}
       >
         چپ
       </ToolbarButton>
@@ -279,6 +364,27 @@ function EditorToolbar({
       </ToolbarButton>
       <ToolbarButton title="فرمول بلوکی" onClick={() => onOpenMath("block")}>
         ∫
+      </ToolbarButton>
+
+      <Divider />
+
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onInsertImage(file);
+          e.target.value = "";
+        }}
+      />
+      <ToolbarButton
+        title={uploadingImage ? "در حال آپلود تصویر..." : "درج تصویر"}
+        disabled={uploadingImage}
+        onClick={() => imageInputRef.current?.click()}
+      >
+        {uploadingImage ? "…" : "عکس"}
       </ToolbarButton>
     </div>
   );
@@ -361,9 +467,12 @@ export default function RichTextEditor({
   placeholder = "پاسخ تحلیلی را بنویسید...",
   minHeightClassName = "min-h-[160px]",
   className = "",
+  fillHeight = false,
 }: RichTextEditorProps) {
   const [mathDialog, setMathDialog] = useState<MathDialogState>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const onChangeRef = useRef(onChange);
+  const uploadingImageRef = useRef(false);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -390,6 +499,10 @@ export default function RichTextEditor({
     openMathEditorRef.current = openMathEditor;
   }, [openMathEditor]);
 
+  const insertImageFileRef = useRef<(file: File) => Promise<void>>(
+    async () => undefined,
+  );
+
   const extensions = useMemo(
     () => [
       StarterKit.configure({
@@ -408,6 +521,20 @@ export default function RichTextEditor({
       Placeholder.configure({
         placeholder,
         emptyEditorClass: "is-editor-empty",
+      }),
+      AlignedImage.configure({
+        inline: false,
+        allowBase64: false,
+        HTMLAttributes: {
+          class: "rich-text-image",
+        },
+        resize: {
+          enabled: true,
+          directions: ["top-left", "top-right", "bottom-left", "bottom-right"],
+          minWidth: 48,
+          minHeight: 48,
+          alwaysPreserveAspectRatio: true,
+        },
       }),
       Mathematics.configure({
         katexOptions: {
@@ -433,8 +560,32 @@ export default function RichTextEditor({
     immediatelyRender: false,
     editorProps: {
       attributes: {
-        class: `rich-text-editor-content outline-none px-3 py-2.5 text-sm leading-7 text-gray-800 ${minHeightClassName}`,
+        class: `rich-text-editor-content outline-none px-3 py-2.5 text-sm leading-7 text-gray-800 ${
+          fillHeight ? "min-h-full" : minHeightClassName
+        }`,
         dir: "rtl",
+      },
+      handlePaste: (_view, event) => {
+        const files = event.clipboardData?.files;
+        if (!files?.length) return false;
+        const imageFiles = Array.from(files).filter((file) =>
+          file.type.startsWith("image/"),
+        );
+        if (!imageFiles.length) return false;
+        event.preventDefault();
+        void insertImageFileRef.current(imageFiles[0]);
+        return true;
+      },
+      handleDrop: (_view, event) => {
+        const files = event.dataTransfer?.files;
+        if (!files?.length) return false;
+        const imageFiles = Array.from(files).filter((file) =>
+          file.type.startsWith("image/"),
+        );
+        if (!imageFiles.length) return false;
+        event.preventDefault();
+        void insertImageFileRef.current(imageFiles[0]);
+        return true;
       },
     },
     onUpdate: ({ editor: current }) => {
@@ -445,6 +596,54 @@ export default function RichTextEditor({
       onChangeRef.current(current.getHTML());
     },
   });
+
+  const insertImageFile = useCallback(
+    async (file: File) => {
+      if (!editor) return;
+      if (!file.type.startsWith("image/")) {
+        toast.error("فقط فایل تصویری مجاز است");
+        return;
+      }
+      if (uploadingImageRef.current) return;
+
+      uploadingImageRef.current = true;
+      setUploadingImage(true);
+      try {
+        const media = await uploadQuestionImage(file);
+        const src =
+          media.urls.large || media.urls.medium || media.urls.original;
+        if (!src) {
+          throw new Error("آدرس تصویر پس از آپلود دریافت نشد");
+        }
+        editor
+          .chain()
+          .focus()
+          .setImage({
+            src,
+            alt: file.name.replace(/\.[^.]+$/, "") || "تصویر",
+            width: 480,
+          })
+          .run();
+        toast.success("تصویر به پاسخ اضافه شد");
+      } catch (error) {
+        if (error instanceof Error && error.message.includes("401")) {
+          toast.error("برای آپلود تصویر باید وارد حساب کاربری شوید");
+        } else if (error instanceof Error && error.message.trim()) {
+          toast.error(error.message);
+        } else {
+          toast.error("آپلود تصویر ناموفق بود");
+        }
+      } finally {
+        uploadingImageRef.current = false;
+        setUploadingImage(false);
+      }
+    },
+    [editor],
+  );
+
+  useEffect(() => {
+    insertImageFileRef.current = insertImageFile;
+  }, [insertImageFile]);
 
   const [, setToolbarTick] = useState(0);
   useEffect(() => {
@@ -498,16 +697,28 @@ export default function RichTextEditor({
 
   return (
     <div
-      className={`rounded-xl border border-gray-200 overflow-hidden bg-white focus-within:ring-2 focus-within:ring-primary focus-within:border-transparent ${className}`}
+      className={`rounded-xl border border-gray-200 overflow-hidden bg-white focus-within:ring-2 focus-within:ring-primary focus-within:border-transparent ${
+        fillHeight ? "h-full flex flex-col min-h-0" : ""
+      } ${className}`}
       dir="rtl"
     >
       {editor ? (
         <EditorToolbar
           editor={editor}
           onOpenMath={(mode) => openMathEditor(mode)}
+          onInsertImage={(file) => {
+            void insertImageFile(file);
+          }}
+          uploadingImage={uploadingImage}
         />
       ) : null}
-      <EditorContent editor={editor} />
+      {fillHeight ? (
+        <div className="flex-1 min-h-0 overflow-y-auto [&_.tiptap]:min-h-full">
+          <EditorContent editor={editor} />
+        </div>
+      ) : (
+        <EditorContent editor={editor} />
+      )}
       <MathFormulaDialog
         state={mathDialog}
         onClose={() => setMathDialog(null)}

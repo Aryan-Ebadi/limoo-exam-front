@@ -4,6 +4,7 @@ export interface ExamPlanDto {
   uuid: string;
   name: string;
   description?: string;
+  academicYear?: string;
 }
 
 interface GetExamPlansResponse {
@@ -11,13 +12,20 @@ interface GetExamPlansResponse {
   examPlans: ExamPlanDto[];
 }
 
-export async function getExamPlans(): Promise<ExamPlanDto[]> {
-  const response = await apiClient.get<GetExamPlansResponse>("/exam-plans");
+export async function getExamPlans(options?: {
+  academicYear?: string;
+}): Promise<ExamPlanDto[]> {
+  const response = await apiClient.get<GetExamPlansResponse>("/exam-plans", {
+    params: options?.academicYear
+      ? { academicYear: options.academicYear }
+      : undefined,
+  });
   return response.data.examPlans || [];
 }
 
 export interface CreateExamPlanPayload {
   name: string;
+  academicYear: string;
   description?: string;
 }
 
@@ -30,6 +38,7 @@ export async function createExamPlan(
 export interface UpdateExamPlanPayload {
   uuid: string;
   name: string;
+  academicYear: string;
   description?: string;
 }
 

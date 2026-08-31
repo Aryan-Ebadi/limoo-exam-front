@@ -10,6 +10,7 @@ import {
   getExamParticipants,
   ParticipantDto,
 } from "@/lib/api/exams";
+import { panelRoutes } from "@/lib/routes";
 
 type Filter = "all" | "online" | "finished";
 
@@ -189,14 +190,14 @@ export default function TechStudentsPage({
         const exam = await getExamByUuid(examId);
         if (!exam) {
           toast.error("آزمون یافت نشد");
-          router.push("/examdashboard/exams");
+          router.push(panelRoutes.exams);
           return;
         }
         setExamName(exam.name);
         setExamUUID(exam.uuid);
       } catch {
         toast.error("دریافت اطلاعات آزمون ناموفق بود");
-        router.push("/examdashboard/exams");
+        router.push(panelRoutes.exams);
       } finally {
         setLoadingExam(false);
       }
@@ -249,7 +250,7 @@ export default function TechStudentsPage({
     <div className="max-w-6xl mx-auto">
       <div className="mb-8">
         <Link
-          href={`/examdashboard/exams/${examId}/tech`}
+          href={panelRoutes.examTech(examId)}
           className="mb-1 inline-flex items-center gap-1 text-sm text-gray-400 hover:text-gray-600 transition-colors"
         >
           ← بازگشت به داشبورد فنی
@@ -266,7 +267,7 @@ export default function TechStudentsPage({
         {(["all", "online", "finished"] as Filter[]).map((f) => (
           <Link
             key={f}
-            href={`/examdashboard/exams/${examId}/tech/students?filter=${f}`}
+            href={panelRoutes.examTechStudents(examId, f)}
             className={`rounded-xl px-4 py-2 text-sm font-medium transition-colors ${
               filter === f
                 ? "bg-primary text-white shadow-sm"

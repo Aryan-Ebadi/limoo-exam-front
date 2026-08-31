@@ -12,6 +12,12 @@ import {
   clearExamBootstrap,
   saveExamBootstrap,
 } from "@/lib/exam/examSessionBootstrap";
+import {
+  buildExamCompleteProfileUrl,
+  buildExamLoginUrl,
+  getPanelExamsUrl,
+} from "@/lib/exam/authRedirects";
+import { studentExamRoutes } from "@/lib/routes";
 
 type PagePhase =
   | "entering"
@@ -19,13 +25,10 @@ type PagePhase =
   | "rules"
   | "starting"
   | "error"
-  | "expired";
+  | "expired"
+  | "redirecting";
 
-const PANEL_LOGIN_URL =
-  process.env.NEXT_PUBLIC_PANEL_LOGIN_URL || "http://localhost:5050/panel/login";
-
-const PANEL_EXAMS_URL =
-  process.env.NEXT_PUBLIC_PANEL_URL || "http://localhost:5050/panel/exams";
+const PANEL_EXAMS_URL = getPanelExamsUrl();
 
 function formatDuration(minutes: number) {
   if (!minutes) return "—";
@@ -69,6 +72,7 @@ export default function ExamIntroPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [retryCount, setRetryCount] = useState(0);
   const [loginRequired, setLoginRequired] = useState(false);
+  const [profileIncomplete, setProfileIncomplete] = useState(false);
   const enterInFlight = useRef(false);
   const startInFlight = useRef(false);
   const cancelled = useRef(false);
@@ -88,6 +92,7 @@ export default function ExamIntroPage() {
       setPhase(isRetry ? "retrying" : "entering");
       setErrorMessage("");
       setLoginRequired(false);
+      setProfileIncomplete(false);
 
       let attemptIndex = 0;
       const maxAttempts = 4;
@@ -101,7 +106,7 @@ export default function ExamIntroPage() {
             const publicId =
               response.data.exam.shortId || response.data.exam.uuid;
             if (publicId && publicId !== examUUID) {
-              router.replace(`/exam/${publicId}`);
+              router.replace(studentExamRoutes.entry(publicId));
               enterInFlight.current = false;
               return;
             }
@@ -118,8 +123,26 @@ export default function ExamIntroPage() {
               response.data?.message ||
                 "برای ورود به آزمون ابتدا وارد حساب کاربری خود شوید",
             );
-            setPhase("error");
+            setPhase("redirecting");
             enterInFlight.current = false;
+            window.location.href = buildExamLoginUrl(window.location.href);
+            return;
+          }
+
+          if (
+            response.status === 403 &&
+            response.data?.reason === "profile_incomplete"
+          ) {
+            setProfileIncomplete(true);
+            setErrorMessage(
+              response.data?.message ||
+                "برای ورود به آزمون ابتدا اطلاعات کاربری خود را تکمیل کنید",
+            );
+            setPhase("redirecting");
+            enterInFlight.current = false;
+            window.location.href = buildExamCompleteProfileUrl(
+              window.location.href,
+            );
             return;
           }
 
@@ -208,7 +231,7 @@ export default function ExamIntroPage() {
         if (response.data.exam && Array.isArray(response.data.questions)) {
           saveExamBootstrap(examUUID, response.data);
         }
-        router.replace(`/exam/${examUUID}/take`);
+        router.replace(studentExamRoutes.take(examUUID));
         return;
       }
 
@@ -231,7 +254,24 @@ export default function ExamIntroPage() {
           response.data?.message ||
             "نشست شما منقضی شده است. لطفاً دوباره وارد شوید",
         );
-        setPhase("error");
+        setPhase("redirecting");
+        window.location.href = buildExamLoginUrl(window.location.href);
+        return;
+      }
+
+      if (
+        response.status === 403 &&
+        response.data?.reason === "profile_incomplete"
+      ) {
+        setProfileIncomplete(true);
+        setErrorMessage(
+          response.data?.message ||
+            "برای ورود به آزمون ابتدا اطلاعات کاربری خود را تکمیل کنید",
+        );
+        setPhase("redirecting");
+        window.location.href = buildExamCompleteProfileUrl(
+          window.location.href,
+        );
         return;
       }
 
@@ -259,17 +299,27 @@ export default function ExamIntroPage() {
           </h1>
         </header>
 
-        {(phase === "entering" || phase === "retrying") && (
+        {(phase === "entering" ||
+          phase === "retrying" ||
+          phase === "redirecting") && (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
             <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
             <div className="text-center">
               <p className="text-base font-semibold text-slate-800">
-                {phase === "retrying"
-                  ? "شلوغی سرور، در حال تلاش مجدد…"
-                  : "در حال بررسی هویت و آماده‌سازی آزمون…"}
+                {phase === "redirecting"
+                  ? loginRequired
+                    ? "در حال انتقال به صفحه ورود…"
+                    : profileIncomplete
+                      ? "در حال انتقال به تکمیل اطلاعات…"
+                      : "در حال انتقال…"
+                  : phase === "retrying"
+                    ? "شلوغی سرور، در حال تلاش مجدد…"
+                    : "در حال بررسی هویت و آماده‌سازی آزمون…"}
               </p>
               <p className="mt-2 text-sm text-slate-500">
-                لطفاً این صفحه را نبندید و دوباره کلیک نکنید.
+                {phase === "redirecting"
+                  ? "پس از انجام، دوباره به همین آزمون بازمی‌گردید."
+                  : "لطفاً این صفحه را نبندید و دوباره کلیک نکنید."}
               </p>
               {phase === "retrying" && retryCount > 0 && (
                 <p className="mt-1 text-xs text-slate-400">
@@ -385,10 +435,21 @@ export default function ExamIntroPage() {
             <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
               {loginRequired ? (
                 <a
-                  href={PANEL_LOGIN_URL}
+                  href={buildExamLoginUrl(
+                    typeof window !== "undefined" ? window.location.href : "",
+                  )}
                   className="rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-white"
                 >
-                  ورود به پنل
+                  ورود با کد تایید
+                </a>
+              ) : profileIncomplete ? (
+                <a
+                  href={buildExamCompleteProfileUrl(
+                    typeof window !== "undefined" ? window.location.href : "",
+                  )}
+                  className="rounded-2xl bg-primary px-5 py-3 text-sm font-bold text-white"
+                >
+                  تکمیل اطلاعات کاربری
                 </a>
               ) : (
                 <button

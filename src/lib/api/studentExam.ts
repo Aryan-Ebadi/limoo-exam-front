@@ -107,7 +107,8 @@ export type StudentExamReason =
   | "exam_window_not_started"
   | "exam_window_closed"
   | "not_enough_time_to_start"
-  | "attempt_missing";
+  | "attempt_missing"
+  | "profile_incomplete";
 
 export type StudentExamEnterResponse = {
   message?: string;

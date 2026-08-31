@@ -14,6 +14,7 @@ import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useAppDispatch } from "@/hooks/useRedux";
 import { updateExam } from "@/store/slices/examsSlice";
 import { Exam } from "@/store/slices/examsSlice";
+import { panelRoutes } from "@/lib/routes";
 
 interface StatCardProps {
   label: string;
@@ -78,14 +79,14 @@ export default function TechDashboardPage({
         const exam = await getExamByUuid(examId);
         if (!exam) {
           toast.error("آزمون یافت نشد");
-          router.push("/examdashboard/exams");
+          router.push(panelRoutes.exams);
           return;
         }
         setExamName(exam.name);
         setExamUUID(exam.uuid);
       } catch {
         toast.error("دریافت اطلاعات آزمون ناموفق بود");
-        router.push("/examdashboard/exams");
+        router.push(panelRoutes.exams);
       } finally {
         setLoadingExam(false);
       }
@@ -149,14 +150,12 @@ export default function TechDashboardPage({
     );
   };
 
-  const baseStudentsHref = `/examdashboard/exams/${examId}/tech/students`;
-
   return (
     <div className="max-w-5xl mx-auto">
       <div className="mb-8 flex items-center justify-between flex-wrap gap-4">
         <div>
           <Link
-            href="/examdashboard/exams"
+            href={panelRoutes.exams}
             className="mb-1 inline-flex items-center gap-1 text-sm text-gray-400 hover:text-gray-600 transition-colors"
           >
             ← بازگشت به آزمون‌ها
@@ -189,7 +188,7 @@ export default function TechDashboardPage({
           label="دانش‌آموزان شرکت‌کننده"
           count={allCount}
           loading={loadingParticipants}
-          href={`${baseStudentsHref}?filter=all`}
+          href={panelRoutes.examTechStudents(examId, "all")}
           colorClass="border-blue-200/30 hover:border-blue-300/60"
           iconPath="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
         />
@@ -197,7 +196,7 @@ export default function TechDashboardPage({
           label="دانش‌آموزان آنلاین"
           count={onlineCount}
           loading={loadingParticipants}
-          href={`${baseStudentsHref}?filter=online`}
+          href={panelRoutes.examTechStudents(examId, "online")}
           colorClass="border-green-200/30 hover:border-green-300/60"
           iconPath="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728M9 10a3 3 0 116 0 3 3 0 01-6 0zm-4.243 7.243a8 8 0 0110.486 0"
         />
@@ -205,7 +204,7 @@ export default function TechDashboardPage({
           label="دانش‌آموزان تمام‌کرده"
           count={finishedCount}
           loading={loadingParticipants}
-          href={`${baseStudentsHref}?filter=finished`}
+          href={panelRoutes.examTechStudents(examId, "finished")}
           colorClass="border-emerald-200/30 hover:border-emerald-300/60"
           iconPath="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
         />

@@ -17,7 +17,7 @@ import {
 import { getTopics } from "@/lib/api/topics";
 import CloseIcon from "@/components/icons/close/CloseIcon";
 import PlusIcon from "@/components/icons/plus/PlusIcon";
-import RichTextEditor from "@/components/ui/RichTextEditor";
+import ExplanationSection from "@/components/exam/ExplanationSection";
 
 const difficultyOptions = ["آسان", "متوسط", "سخت"];
 const questionTypeOptions = ["مفهومی", "محاسباتی", "ترکیبی"];
@@ -331,6 +331,8 @@ export default function EditQuestionModal({
     } catch (error) {
       if (error instanceof Error && error.message.includes("401")) {
         toast.error("برای آپلود تصویر باید وارد حساب کاربری شوید");
+      } else if (error instanceof Error && error.message.trim()) {
+        toast.error(error.message);
       } else {
         toast.error("آپلود تصویر ناموفق بود");
       }
@@ -360,6 +362,8 @@ export default function EditQuestionModal({
     } catch (error) {
       if (error instanceof Error && error.message.includes("401")) {
         toast.error("برای آپلود تصویر باید وارد حساب کاربری شوید");
+      } else if (error instanceof Error && error.message.trim()) {
+        toast.error(error.message);
       } else {
         toast.error("آپلود تصویر ناموفق بود");
       }
@@ -845,24 +849,15 @@ export default function EditQuestionModal({
             )}
           </section>
 
-          <section className="rounded-2xl border border-gray-100 bg-white p-4 space-y-3 shadow-sm">
-            <div>
-              <h3 className="text-sm font-semibold text-gray-800">پاسخ تحلیلی</h3>
-              <p className="text-xs text-gray-500 mt-0.5">
-                اختیاری — می‌توانید رنگ، اندازه، لیست و فرمول ریاضی اضافه کنید
-              </p>
-            </div>
-            <RichTextEditor
-              value={formData.explanation}
-              onChange={(html) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  explanation: html,
-                }))
-              }
-              placeholder="پاسخ تحلیلی را بنویسید..."
-            />
-          </section>
+          <ExplanationSection
+            value={formData.explanation}
+            onChange={(html) =>
+              setFormData((prev) => ({
+                ...prev,
+                explanation: html,
+              }))
+            }
+          />
         </div>
 
         <div className="px-6 py-4 border-t border-gray-100 flex justify-end gap-2 shrink-0 bg-white">

@@ -16,12 +16,9 @@ import {
   mapExamDtoToEditForm,
 } from "@/lib/api/exams";
 import { getSchedules } from "@/lib/api/schedules";
-import {
-  getExamLifecycleLabel,
-  isExamLocked,
-  resolveExamLifecyclePhase,
-} from "@/lib/exam/lifecycle";
+import { isExamLocked, resolveEditableExamStatus } from "@/lib/exam/lifecycle";
 import ExamForm, { ExamFormData } from "@/components/exam/ExamForm";
+import { panelRoutes } from "@/lib/routes";
 
 export default function EditExamPage({
   params,
@@ -95,24 +92,21 @@ export default function EditExamPage({
 
         if (!exam) {
           toast.error("آزمون یافت نشد");
-          router.push("/examdashboard/exams");
+          router.push(panelRoutes.exams);
           return;
         }
 
         if (exam.shortId && exam.shortId !== examId) {
-          router.replace(`/examdashboard/exams/${exam.shortId}/edit`);
+          router.replace(panelRoutes.examEdit(exam.shortId));
           return;
         }
 
         setOriginalExam(exam);
         const mapped = mapExamDtoToEditForm(exam);
-        const phase = resolveExamLifecyclePhase(
+        mapped.status = resolveEditableExamStatus(
           { startDateUTC: exam.startDateUTC, endDateUTC: exam.endDateUTC },
           exam.status,
         );
-        if (phase === "in-progress" || phase === "held") {
-          mapped.status = getExamLifecycleLabel(phase);
-        }
         setFormData(mapped);
 
         try {
@@ -133,7 +127,7 @@ export default function EditExamPage({
         }
       } catch {
         toast.error("دریافت اطلاعات آزمون ناموفق بود");
-        router.push("/examdashboard/exams");
+        router.push(panelRoutes.exams);
       } finally {
         setLoadingExam(false);
       }
@@ -227,7 +221,7 @@ export default function EditExamPage({
       setSaving(true);
       await editExam(buildEditExamPayload(originalExam, formData));
       toast.success("آزمون با موفقیت ویرایش شد!");
-      router.push("/examdashboard/exams");
+      router.push(panelRoutes.exams);
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "ویرایش آزمون ناموفق بود",

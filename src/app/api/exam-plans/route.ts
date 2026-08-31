@@ -13,8 +13,14 @@ export async function GET(request: Request) {
 
   try {
     const cookie = request.headers.get("cookie") || "";
+    const { searchParams } = new URL(request.url);
+    const academicYear = searchParams.get("academicYear");
+    const query = academicYear
+      ? `?academicYear=${encodeURIComponent(academicYear)}`
+      : "";
+
     const response = await axios.get(
-      `${upstreamBaseUrl}/exam-panel/exam-plans`,
+      `${upstreamBaseUrl}/exam-panel/exam-plans${query}`,
       {
         timeout: 15000,
         headers: cookie ? { cookie } : undefined,

@@ -8,6 +8,7 @@ import {
   getExamPlans,
   updateExamPlan,
 } from "@/lib/api/examPlans";
+import { useAcademicYears } from "@/hooks/useAcademicYears";
 import toast from "react-hot-toast";
 
 interface StrategicPlanItem {
@@ -15,6 +16,7 @@ interface StrategicPlanItem {
   uuid: string;
   name: string;
   description: string;
+  academicYear: string;
 }
 
 export default function StrategicPlanPage() {
@@ -25,18 +27,27 @@ export default function StrategicPlanPage() {
   const [editingPlan, setEditingPlan] = useState<StrategicPlanItem | null>(
     null,
   );
-  const [formData, setFormData] = useState({ name: "", description: "" });
+  const [filterYear, setFilterYear] = useState("");
+  const [formData, setFormData] = useState({
+    name: "",
+    description: "",
+    academicYear: "",
+  });
+  const { academicYears, loading: yearsLoading } = useAcademicYears();
   const { showConfirm, ConfirmDialogComponent } = useConfirmDialog();
 
   const fetchPlans = async () => {
     try {
       setLoadingPlans(true);
-      const examPlans = await getExamPlans();
+      const examPlans = await getExamPlans(
+        filterYear ? { academicYear: filterYear } : undefined,
+      );
       const nextPlans = examPlans.map((item) => ({
         id: item.uuid,
         uuid: item.uuid,
         name: item.name,
         description: item.description || "",
+        academicYear: item.academicYear || "",
       }));
 
       setPlans(nextPlans);
@@ -49,17 +60,26 @@ export default function StrategicPlanPage() {
 
   useEffect(() => {
     fetchPlans();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterYear]);
 
   const handleAdd = () => {
     setEditingPlan(null);
-    setFormData({ name: "", description: "" });
+    setFormData({
+      name: "",
+      description: "",
+      academicYear: filterYear || "",
+    });
     setIsModalOpen(true);
   };
 
   const handleEdit = (plan: StrategicPlanItem) => {
     setEditingPlan(plan);
-    setFormData({ name: plan.name, description: plan.description });
+    setFormData({
+      name: plan.name,
+      description: plan.description,
+      academicYear: plan.academicYear,
+    });
     setIsModalOpen(true);
   };
 
@@ -68,12 +88,17 @@ export default function StrategicPlanPage() {
       toast.error("لطفا نام برنامه را وارد کنید");
       return;
     }
+    if (!formData.academicYear) {
+      toast.error("لطفا سال تحصیلی را انتخاب کنید");
+      return;
+    }
 
     try {
       setSaving(true);
       const payload = {
         name: formData.name.trim(),
         description: formData.description.trim(),
+        academicYear: formData.academicYear,
       };
 
       if (editingPlan) {
@@ -129,12 +154,27 @@ export default function StrategicPlanPage() {
             )}
           </p>
         </div>
-        <button
-          onClick={handleAdd}
-          className="px-5 py-2.5 bg-primary text-white rounded-xl hover:bg-primary/90 transition-all font-semibold cursor-pointer shadow-sm hover:shadow-md self-start"
-        >
-          + افزودن برنامه
-        </button>
+        <div className="flex flex-col sm:flex-row gap-3 self-start">
+          <select
+            value={filterYear}
+            onChange={(e) => setFilterYear(e.target.value)}
+            disabled={yearsLoading}
+            className="px-4 py-2.5 border border-slate-200 rounded-xl bg-white text-sm cursor-pointer focus:ring-2 focus:ring-primary/40 focus:border-transparent"
+          >
+            <option value="">همه سال‌های تحصیلی</option>
+            {academicYears.map((year) => (
+              <option key={year.uuid} value={year.name}>
+                {year.name}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={handleAdd}
+            className="px-5 py-2.5 bg-primary text-white rounded-xl hover:bg-primary/90 transition-all font-semibold cursor-pointer shadow-sm hover:shadow-md"
+          >
+            + افزودن برنامه
+          </button>
+        </div>
       </div>
 
       {loadingPlans ? (
@@ -163,6 +203,7 @@ export default function StrategicPlanPage() {
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
                   {plans.length} برنامه راهبردی
+                  {filterYear ? ` · ${filterYear}` : ""}
                 </p>
               </div>
             </div>
@@ -178,6 +219,7 @@ export default function StrategicPlanPage() {
                   <tr className="bg-slate-50/80 text-slate-500 text-xs uppercase tracking-wide">
                     <th className="px-4 py-3 font-semibold w-14">#</th>
                     <th className="px-4 py-3 font-semibold">نام برنامه</th>
+                    <th className="px-4 py-3 font-semibold">سال تحصیلی</th>
                     <th className="px-4 py-3 font-semibold">توضیحات</th>
                     <th className="px-4 py-3 font-semibold w-40">عملیات</th>
                   </tr>
@@ -195,6 +237,15 @@ export default function StrategicPlanPage() {
                         <span className="font-semibold text-slate-800">
                           {plan.name}
                         </span>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        {plan.academicYear ? (
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
+                            {plan.academicYear}
+                          </span>
+                        ) : (
+                          <span className="text-slate-300">—</span>
+                        )}
                       </td>
                       <td className="px-4 py-3.5 text-slate-500 max-w-md">
                         {plan.description ? (
@@ -250,6 +301,31 @@ export default function StrategicPlanPage() {
                   className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent transition-all shadow-sm"
                   placeholder="نام برنامه را وارد کنید"
                 />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  سال تحصیلی <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={formData.academicYear}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      academicYear: e.target.value,
+                    }))
+                  }
+                  disabled={yearsLoading}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent transition-all shadow-sm cursor-pointer"
+                >
+                  <option value="">
+                    {yearsLoading ? "در حال بارگذاری..." : "انتخاب کنید"}
+                  </option>
+                  {academicYears.map((year) => (
+                    <option key={year.uuid} value={year.name}>
+                      {year.name}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="block text-sm font-medium mb-2">

@@ -214,9 +214,18 @@ export async function deleteQuestion(payload: {
   }
 }
 
+import {
+  getUploadSizeExceededMessage,
+  isUploadFileTooLarge,
+} from "@/lib/uploadLimits";
+
 export async function uploadQuestionImage(
   file: File,
 ): Promise<UploadQuestionImageResponse["media"]> {
+  if (isUploadFileTooLarge(file)) {
+    throw new Error(getUploadSizeExceededMessage());
+  }
+
   const formData = new FormData();
   formData.append("image", file);
 
@@ -227,7 +236,19 @@ export async function uploadQuestionImage(
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to upload image: ${response.status}`);
+    let message = `Failed to upload image: ${response.status}`;
+    try {
+      const data = (await response.json()) as {
+        error?: string;
+        message?: string;
+      };
+      if (data?.error || data?.message) {
+        message = data.error || data.message || message;
+      }
+    } catch {
+      // ignore JSON parse errors
+    }
+    throw new Error(message);
   }
 
   const data = (await response.json()) as UploadQuestionImageResponse;

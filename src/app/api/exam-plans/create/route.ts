@@ -15,6 +15,8 @@ export async function POST(request: Request) {
     const cookie = request.headers.get("cookie") || "";
     const body = await request.json();
     const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const academicYear =
+      typeof body?.academicYear === "string" ? body.academicYear.trim() : "";
     const description =
       typeof body?.description === "string" ? body.description.trim() : "";
 
@@ -25,9 +27,20 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!academicYear) {
+      return NextResponse.json(
+        { message: "سال تحصیلی الزامی است" },
+        { status: 400 },
+      );
+    }
+
     const response = await axios.post(
       `${upstreamBaseUrl}/exam-panel/create-exam-plan`,
-      { name, description: description || undefined },
+      {
+        name,
+        academicYear,
+        description: description || undefined,
+      },
       { timeout: 15000, headers: cookie ? { cookie } : undefined },
     );
 

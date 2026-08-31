@@ -88,6 +88,7 @@ export interface ExamDto {
   examPlanUUID?: string;
   description: string;
   questions: ExamQuestionDto[];
+  questionCount?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -192,6 +193,57 @@ export function normalizeExamDto(raw: Record<string, unknown>): ExamDto {
   };
 }
 
+function mapQuestions(questions: ExamQuestionDto[], studyField: string): Question[] {
+  return questions.map((item, index) => ({
+    id: item.sortOrder || index + 1,
+    text: item.question?.body || "",
+    subject: studyField,
+    options: [],
+  }));
+}
+
+export function mapExamDtoToExam(dto: ExamDto): Exam {
+  const studyField = toDisplayText(dto.studyField);
+  const mappedQuestions = mapQuestions(
+    Array.isArray(dto.questions) ? dto.questions : [],
+    studyField,
+  );
+  const rawCount = dto.questionCount ?? mappedQuestions.length;
+  const questionCount =
+    Number.isFinite(rawCount) && rawCount > 0 ? Math.floor(Number(rawCount)) : 0;
+
+  return {
+    id: dto.shortId || dto.uuid,
+    uuid: dto.uuid,
+    name: dto.name,
+    academicLevel: toDisplayText(dto.step),
+    educationalGroup: studyField,
+    startDate: dto.shamsiStartDate || null,
+    startTime: dto.startTime,
+    startDateUTC: dto.startDateUTC,
+    endDate: dto.shamsiEndDate || null,
+    endTime: dto.endTime,
+    endDateUTC: dto.endDateUTC,
+    duration: String(dto.duration ?? ""),
+    relatedProgram: toDisplayText(dto.examPlan),
+    description: dto.description,
+    designers: readContributorText(dto.contributors, "designers", dto.designers),
+    editors: readContributorText(dto.contributors, "editors", dto.editors),
+    autoOpen: dto.autoStart?.enabled ?? false,
+    // لیست سبک: بدنه سوال‌ها را نگه نمی‌داریم؛ فقط تعداد
+    questions: mappedQuestions,
+    questionCount:
+      mappedQuestions.length > 0 ? mappedQuestions.length : questionCount,
+    createdAt: dto.createdAt,
+    status: resolveExamLifecyclePhase(
+      { startDateUTC: dto.startDateUTC, endDateUTC: dto.endDateUTC },
+      dto.status,
+    ),
+    tarazStatus: dto.taraz?.status || "pending",
+    tarazParticipantCount: dto.taraz?.participantCount ?? 0,
+  };
+}
+
 export function toShamsiDateString(
   date: { year: number; month: number; day: number } | string | null | undefined,
 ): string {
@@ -244,54 +296,73 @@ export function getStudyFieldOptionFromExam(
 interface GetExamsResponse {
   message: string;
   exams: ExamDto[];
+  pagination?: ExamsPagination;
 }
 
-function mapQuestions(questions: ExamQuestionDto[], studyField: string): Question[] {
-  return questions.map((item, index) => ({
-    id: item.sortOrder || index + 1,
-    text: item.question.body,
-    subject: studyField,
-    options: [],
-  }));
+export interface ExamsPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
 }
 
-export function mapExamDtoToExam(dto: ExamDto): Exam {
-  const studyField = toDisplayText(dto.studyField);
-
-  return {
-    id: dto.shortId || dto.uuid,
-    uuid: dto.uuid,
-    name: dto.name,
-    academicLevel: toDisplayText(dto.step),
-    educationalGroup: studyField,
-    startDate: dto.shamsiStartDate || null,
-    startTime: dto.startTime,
-    startDateUTC: dto.startDateUTC,
-    endDate: dto.shamsiEndDate || null,
-    endTime: dto.endTime,
-    endDateUTC: dto.endDateUTC,
-    duration: String(dto.duration ?? ""),
-    relatedProgram: toDisplayText(dto.examPlan),
-    description: dto.description,
-    designers: readContributorText(dto.contributors, "designers", dto.designers),
-    editors: readContributorText(dto.contributors, "editors", dto.editors),
-    autoOpen: dto.autoStart?.enabled ?? false,
-    questions: mapQuestions(dto.questions ?? [], studyField),
-    createdAt: dto.createdAt,
-    status: resolveExamLifecyclePhase(
-      { startDateUTC: dto.startDateUTC, endDateUTC: dto.endDateUTC },
-      dto.status,
-    ),
-    tarazStatus: dto.taraz?.status || "pending",
-    tarazParticipantCount: dto.taraz?.participantCount ?? 0,
-  };
+export interface GetExamsParams {
+  page?: number;
+  limit?: number;
+  examPlanUUID?: string;
+  status?: string;
+  academicYear?: string;
+  /** 7d | 30d | 365d | custom */
+  datePreset?: string;
+  /** ISO date string */
+  fromDate?: string;
+  /** ISO date string */
+  toDate?: string;
+  /** شمسی YYYY/MM/DD */
+  shamsiFromDate?: string;
+  /** شمسی YYYY/MM/DD */
+  shamsiToDate?: string;
 }
 
-export async function getExams(): Promise<ExamDto[]> {
-  const response = await apiClient.get<GetExamsResponse>("/exams");
-  return (response.data.exams || []).map((exam) =>
+export interface GetExamsResult {
+  exams: ExamDto[];
+  pagination: ExamsPagination;
+}
+
+export async function getExams(
+  params: GetExamsParams = {},
+): Promise<GetExamsResult> {
+  const response = await apiClient.get<GetExamsResponse>("/exams", {
+    params: {
+      page: params.page ?? 1,
+      limit: params.limit ?? 40,
+      ...(params.examPlanUUID ? { examPlanUUID: params.examPlanUUID } : {}),
+      ...(params.status ? { status: params.status } : {}),
+      ...(params.academicYear ? { academicYear: params.academicYear } : {}),
+      ...(params.datePreset ? { datePreset: params.datePreset } : {}),
+      ...(params.fromDate ? { fromDate: params.fromDate } : {}),
+      ...(params.toDate ? { toDate: params.toDate } : {}),
+      ...(params.shamsiFromDate ? { shamsiFromDate: params.shamsiFromDate } : {}),
+      ...(params.shamsiToDate ? { shamsiToDate: params.shamsiToDate } : {}),
+    },
+  });
+
+  const exams = (response.data.exams || []).map((exam) =>
     normalizeExamDto(exam as unknown as Record<string, unknown>),
   );
+
+  const pagination = response.data.pagination || {
+    page: params.page ?? 1,
+    limit: params.limit ?? 40,
+    total: exams.length,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPrevPage: false,
+  };
+
+  return { exams, pagination };
 }
 
 interface GetExamResponse {

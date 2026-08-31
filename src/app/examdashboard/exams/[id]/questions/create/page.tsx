@@ -17,6 +17,7 @@ import {
 import { getSchedules, type ExamScheduleItem } from "@/lib/api/schedules";
 import { getTopics } from "@/lib/api/topics";
 import RichTextEditor from "@/components/ui/RichTextEditor";
+import { panelRoutes } from "@/lib/routes";
 
 type TopicOption = { uuid: string; name: string };
 type EducationalTagForm = {
@@ -94,7 +95,7 @@ export default function CreateQuestionPage({
         const examData = await getExamByUuid(examId);
         if (!examData) {
           toast.error("آزمون پیدا نشد");
-          router.push(`/examdashboard/exams/${examId}/questions`);
+          router.push(panelRoutes.examQuestions(examId));
           return;
         }
         setExam(examData);
@@ -372,7 +373,7 @@ export default function CreateQuestionPage({
       });
 
       toast.success("سوال با موفقیت ثبت و به آزمون اضافه شد");
-      router.push(`/examdashboard/exams/${examId}/questions`);
+      router.push(panelRoutes.examQuestions(examId));
     } catch (error) {
       if (error instanceof Error) {
         toast.error(error.message);
@@ -399,7 +400,7 @@ export default function CreateQuestionPage({
       <div className="flex items-center justify-between w-full mb-6">
         <h1 className="text-3xl font-bold text-gray-800">ایجاد سوال</h1>
         <button
-          onClick={() => router.push(`/examdashboard/exams/${examId}/questions`)}
+          onClick={() => router.push(panelRoutes.examQuestions(examId))}
           className="p-2 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
         >
           <span className="text-2xl">←</span>

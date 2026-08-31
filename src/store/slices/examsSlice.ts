@@ -19,6 +19,8 @@ export interface Exam {
   editors: string;
   autoOpen: boolean;
   questions: Question[];
+  /** تعداد سوال — برای لیست سبک وقتی questions خالی است */
+  questionCount?: number;
   createdAt: string;
   status: "not-held" | "held" | "draft" | "in-progress";
   tarazStatus?: "pending" | "preview" | "processing" | "finalized" | "failed" | null;

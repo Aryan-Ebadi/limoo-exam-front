@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { panelRoutes } from "./src/lib/routes";
 
 const apiBaseUrl = process.env.API_BASE_URL?.replace(/\/$/, "") || "";
 
@@ -9,6 +10,16 @@ const nextConfig: NextConfig = {
   compress: false,
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
+
+  async redirects() {
+    return [
+      {
+        source: "/",
+        destination: panelRoutes.root,
+        permanent: false,
+      },
+    ];
+  },
 
   async rewrites() {
     if (!apiBaseUrl) return [];

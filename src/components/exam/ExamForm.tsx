@@ -7,27 +7,14 @@ import TimeInput24 from "@/components/ui/TimeInput24";
 import CalendarIcon from "@/components/icons/calendar/CalendarIcon";
 import ClockIcon from "@/components/icons/clock/ClockIcon";
 import type { EditExamFormData } from "@/lib/api/exams";
+import { EXAM_STATUSES } from "@/lib/exam/statuses";
+import { useAcademicYears } from "@/hooks/useAcademicYears";
 
-/** فقط وضعیت‌هایی که بک‌اند ذخیره می‌کند؛ «در حال برگزاری» و «برگزار نشده» از روی تاریخ‌ها محاسبه می‌شوند. */
-export const EXAM_STATUSES = [
-  "پیش نویس",
-  "در انتظار برگزاری",
-  "برگزار شده",
-] as const;
-
-export const ACADEMIC_YEARS = [
-  "1403-1404",
-  "1404-1405",
-  "1405-1406",
-  "1406-1407",
-  "1407-1408",
-  "1408-1409",
-  "1409-1410",
-] as const;
+export { EXAM_STATUSES };
 
 export type ExamFormData = EditExamFormData;
 
-type SelectOption = { uuid: string; name: string };
+type SelectOption = { uuid: string; name: string; academicYear?: string };
 
 type ExamFormProps = {
   mode: "create" | "edit";
@@ -197,6 +184,16 @@ export default function ExamForm({
   onSubmit,
 }: ExamFormProps) {
   const router = useRouter();
+  const { academicYears, loading: academicYearsLoading } = useAcademicYears();
+
+  const filteredPrograms = useMemo(() => {
+    if (!formData.academicYear) return programs;
+    return programs.filter(
+      (program) =>
+        !program.academicYear ||
+        program.academicYear === formData.academicYear,
+    );
+  }, [programs, formData.academicYear]);
 
   const clearError = (key: string) => onClearError?.(key);
 
@@ -208,6 +205,11 @@ export default function ExamForm({
     if (readOnly) return;
     onChange(e);
     clearError(e.target.name);
+
+    if (e.target.name === "academicYear") {
+      onFieldChange("examPlanUUID", "" as ExamFormData["examPlanUUID"]);
+      clearError("examPlanUUID");
+    }
   };
 
   const handleFieldChange = <K extends keyof ExamFormData>(
@@ -241,6 +243,8 @@ export default function ExamForm({
         return "هنوز برای دانش‌آموزان قابل مشاهده نیست";
       case "در انتظار برگزاری":
         return "آزمون آماده برگزاری است";
+      case "در حال برگزاری":
+        return "آزمون در حال برگزاری است";
       case "برگزار شده":
         return "آزمون به پایان رسیده است";
       default:
@@ -445,13 +449,17 @@ export default function ExamForm({
                 name="academicYear"
                 value={formData.academicYear}
                 onChange={handleChange}
-                disabled={readOnly}
+                disabled={readOnly || academicYearsLoading}
                 className={`${fieldClass(!!errors.academicYear)} cursor-pointer ${disabledFieldClass}`}
               >
-                <option value="">انتخاب کنید</option>
-                {ACADEMIC_YEARS.map((year) => (
-                  <option key={year} value={year}>
-                    {year}
+                <option value="">
+                  {academicYearsLoading
+                    ? "در حال بارگذاری..."
+                    : "انتخاب کنید"}
+                </option>
+                {academicYears.map((year) => (
+                  <option key={year.uuid} value={year.name}>
+                    {year.name}
                   </option>
                 ))}
               </select>
@@ -488,9 +496,11 @@ export default function ExamForm({
               <option value="">
                 {programsLoading ? "در حال بارگذاری..." : "بدون برنامه"}
               </option>
-              {programs.map((program) => (
+              {filteredPrograms.map((program) => (
                 <option key={program.uuid} value={program.uuid}>
-                  {program.name}
+                  {program.academicYear
+                    ? `${program.name} (${program.academicYear})`
+                    : program.name}
                 </option>
               ))}
             </select>

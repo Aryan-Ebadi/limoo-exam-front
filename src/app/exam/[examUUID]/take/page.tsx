@@ -49,11 +49,13 @@ import {
   useServerClock,
 } from "@/lib/exam/serverClock";
 import { hashStringToOffset } from "@/lib/exam/answerMapper";
+import {
+  buildExamLoginUrl,
+  getPanelExamsUrl,
+} from "@/lib/exam/authRedirects";
+import { studentExamRoutes } from "@/lib/routes";
 
-const PANEL_EXAMS_URL =
-  process.env.NEXT_PUBLIC_PANEL_URL || "http://localhost:5050/panel/exams";
-const PANEL_LOGIN_URL =
-  process.env.NEXT_PUBLIC_PANEL_LOGIN_URL || "http://localhost:5050/panel/login";
+const PANEL_EXAMS_URL = getPanelExamsUrl();
 
 /**
  * فاصلهٔ همگام‌سازی ساعت با سرور.
@@ -297,7 +299,7 @@ export default function ExamTakePage() {
 
   const goToCompletePage = useCallback(() => {
     if (!examUUID) return;
-    router.replace(`/exam/${examUUID}/complete`);
+    router.replace(studentExamRoutes.complete(examUUID));
   }, [examUUID, router]);
 
   const isBookletMode = exam.examMode === "booklet";
@@ -502,7 +504,7 @@ export default function ExamTakePage() {
           } else if (optimistic === "finished") {
             setLoading(false);
             loadInFlight.current = false;
-            router.replace(`/exam/${examUUID}/complete`);
+            router.replace(studentExamRoutes.complete(examUUID));
             return;
           }
           // expired/invalid از bootstrap را نادیده می‌گیریم و از سرور می‌پرسیم
@@ -532,7 +534,7 @@ export default function ExamTakePage() {
           if (result === "finished") {
             setLoading(false);
             loadInFlight.current = false;
-            router.replace(`/exam/${examUUID}/complete`);
+            router.replace(studentExamRoutes.complete(examUUID));
             return;
           }
           if (result === "expired") {
@@ -576,6 +578,7 @@ export default function ExamTakePage() {
           );
           setLoading(false);
           loadInFlight.current = false;
+          window.location.href = buildExamLoginUrl(window.location.href);
           return;
         }
 
@@ -585,7 +588,7 @@ export default function ExamTakePage() {
         ) {
           setLoading(false);
           loadInFlight.current = false;
-          router.replace(`/exam/${examUUID}/complete`);
+          router.replace(studentExamRoutes.complete(examUUID));
           return;
         }
 
@@ -1173,10 +1176,12 @@ export default function ExamTakePage() {
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             {loginRequired ? (
               <a
-                href={PANEL_LOGIN_URL}
+                href={buildExamLoginUrl(
+                  typeof window !== "undefined" ? window.location.href : "",
+                )}
                 className="rounded-2xl bg-primary px-5 py-2.5 text-sm font-bold text-white"
               >
-                ورود به پنل
+                ورود با کد تایید
               </a>
             ) : (
               <button

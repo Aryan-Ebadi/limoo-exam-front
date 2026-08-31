@@ -4,6 +4,7 @@ import { getExamPlans } from "@/lib/api/examPlans";
 export interface ExamPlanOption {
   uuid: string;
   name: string;
+  academicYear?: string;
 }
 
 interface UseExamPlansResult {
@@ -11,9 +12,12 @@ interface UseExamPlansResult {
   loading: boolean;
 }
 
-export function useExamPlans(): UseExamPlansResult {
+export function useExamPlans(options?: {
+  academicYear?: string;
+}): UseExamPlansResult {
   const [plans, setPlans] = useState<ExamPlanOption[]>([]);
   const [loading, setLoading] = useState(true);
+  const academicYear = options?.academicYear || "";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -21,7 +25,9 @@ export function useExamPlans(): UseExamPlansResult {
     const fetchExamPlans = async () => {
       try {
         setLoading(true);
-        const nextPlans = await getExamPlans();
+        const nextPlans = await getExamPlans(
+          academicYear ? { academicYear } : undefined,
+        );
 
         if (!controller.signal.aborted) {
           setPlans(nextPlans);
@@ -42,7 +48,7 @@ export function useExamPlans(): UseExamPlansResult {
     return () => {
       controller.abort();
     };
-  }, []);
+  }, [academicYear]);
 
   return {
     plans,

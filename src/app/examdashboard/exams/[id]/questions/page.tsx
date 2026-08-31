@@ -42,6 +42,7 @@ import { useConfirmDialog } from "@/components/ui/ConfirmDialog";
 import CalendarIcon from "@/components/icons/calendar/CalendarIcon";
 import GripIcon from "@/components/icons/grip/GripIcon";
 import PlusIcon from "@/components/icons/plus/PlusIcon";
+import { panelRoutes } from "@/lib/routes";
 
 interface UiQuestion {
   id: number;
@@ -616,11 +617,11 @@ export default function QuestionsPage({
         const examData = await getExamByUuid(examId);
         if (!examData) {
           toast.error("آزمون پیدا نشد");
-          router.push("/examdashboard/exams");
+          router.push(panelRoutes.exams);
           return;
         }
         if (examData.shortId && examData.shortId !== examId) {
-          router.replace(`/examdashboard/exams/${examData.shortId}/questions`);
+          router.replace(panelRoutes.examQuestions(examData.shortId));
           return;
         }
         setExam(examData);

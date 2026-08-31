@@ -6,6 +6,7 @@ import {
   QuestionStatus,
   type Subject,
 } from "@/store/slices/examSlice";
+import { EXAM_ANSWER_FLAG_LABELS } from "@/lib/exam/answerLabels";
 
 interface QuestionsModalProps {
   isOpen: boolean;
@@ -108,19 +109,19 @@ export default function QuestionsModal({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] sm:text-xs">
             <div className="flex items-center gap-1.5">
               <span className="h-3 w-3 rounded border-2 border-green-300 bg-green-100" />
-              <span className="text-green-800">پاسخ داده شده</span>
+              <span className="text-green-800">{EXAM_ANSWER_FLAG_LABELS.answered}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="h-3 w-3 rounded border-2 border-yellow-300 bg-yellow-100" />
-              <span className="text-yellow-800">شک دار</span>
+              <span className="text-yellow-800">{EXAM_ANSWER_FLAG_LABELS.doubtful}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="h-3 w-3 rounded border-2 border-orange-300 bg-orange-100" />
-              <span className="text-orange-600">بعدا پاسخ می‌دهم</span>
+              <span className="text-orange-600">{EXAM_ANSWER_FLAG_LABELS.skipped}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="h-3 w-3 rounded border-2 border-gray-300 bg-white" />
-              <span className="text-gray-700">پاسخ نداده</span>
+              <span className="text-gray-700">{EXAM_ANSWER_FLAG_LABELS.unanswered}</span>
             </div>
           </div>
         </div>

@@ -8,6 +8,7 @@ import { useExamSteps } from "@/hooks/useExamSteps";
 import { useExamStudyFields } from "@/hooks/useExamStudyFields";
 import { createExam, toShamsiDateString } from "@/lib/api/exams";
 import ExamForm, { ExamFormData } from "@/components/exam/ExamForm";
+import { panelRoutes } from "@/lib/routes";
 
 const initialFormData: ExamFormData = {
   examName: "",
@@ -132,7 +133,7 @@ export default function NewExamPage() {
       });
 
       toast.success("آزمون با موفقیت ایجاد شد!");
-      router.push("/examdashboard/exams");
+      router.push(panelRoutes.exams);
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "ایجاد آزمون ناموفق بود",

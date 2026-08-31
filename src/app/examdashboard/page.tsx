@@ -15,6 +15,7 @@ import CalendarIcon from "@/components/icons/calendar/CalendarIcon";
 import ClockIcon from "@/components/icons/clock/ClockIcon";
 import DocumentIcon from "@/components/icons/document/DocumentIcon";
 import PlusIcon from "@/components/icons/plus/PlusIcon";
+import { panelRoutes } from "@/lib/routes";
 import toast from "react-hot-toast";
 
 const PHASE_ORDER: ExamLifecyclePhase[] = [
@@ -61,28 +62,35 @@ function formatDaysLabel(days: number): string {
 
 const managementLinks = [
   {
-    href: "/examdashboard/exams",
+    href: panelRoutes.exams,
     title: "مدیریت آزمون‌ها",
     description: "ایجاد، ویرایش و پیگیری آزمون‌ها",
     icon: DocumentIcon,
     accent: "bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white",
   },
   {
-    href: "/examdashboard/strategic-plan",
+    href: panelRoutes.strategicPlan,
     title: "برنامه‌های راهبردی",
     description: "تعریف و مدیریت برنامه‌های آزمون",
     icon: CalendarIcon,
     accent: "bg-secondary/10 text-secondary group-hover:bg-secondary group-hover:text-white",
   },
   {
-    href: "/examdashboard/chapter",
+    href: panelRoutes.academicYears,
+    title: "سال‌های تحصیلی",
+    description: "تعریف سال‌های تحصیلی پنل آزمون",
+    icon: CalendarIcon,
+    accent: "bg-sky-50 text-sky-600 group-hover:bg-sky-500 group-hover:text-white",
+  },
+  {
+    href: panelRoutes.chapter,
     title: "فصل‌ها",
     description: "ساختار فصل‌های درسی",
     icon: DocumentIcon,
     accent: "bg-emerald-50 text-emerald-600 group-hover:bg-emerald-500 group-hover:text-white",
   },
   {
-    href: "/examdashboard/topic",
+    href: panelRoutes.topic,
     title: "مبحث‌ها / گفتارها",
     description: "مدیریت مباحث و گفتارها",
     icon: DocumentIcon,
@@ -96,19 +104,40 @@ export default function ExamDashboardHome() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+
     const fetchExams = async () => {
       try {
         setLoading(true);
-        const examDtos = await getExams();
-        dispatch(setExams(examDtos.map(mapExamDtoToExam)));
+        const result = await getExams({ page: 1, limit: 200 });
+        if (cancelled || controller.signal.aborted) return;
+        const mapped = result.exams
+          .map((exam) => {
+            try {
+              return mapExamDtoToExam(exam);
+            } catch {
+              return null;
+            }
+          })
+          .filter(Boolean);
+        dispatch(setExams(mapped as Exam[]));
       } catch {
-        toast.error("دریافت آزمون‌ها ناموفق بود");
+        if (cancelled || controller.signal.aborted) return;
+        toast.error("دریافت آزمون‌ها ناموفق بود", {
+          id: "dashboard-fetch-exams",
+        });
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     fetchExams();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [dispatch]);
 
   const statusCounts = useMemo(() => {
@@ -166,7 +195,7 @@ export default function ExamDashboardHome() {
             نمای کلی از وضعیت آزمون‌ها و دسترسی سریع به بخش‌های مدیریتی
           </p>
         </div>
-        <Link href="/examdashboard/exams/new">
+        <Link href={panelRoutes.examsNew}>
           <button
             type="button"
             className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-primary px-5 py-3 font-semibold text-white shadow-sm shadow-primary/20 transition-colors hover:bg-primary/90"
@@ -189,7 +218,7 @@ export default function ExamDashboardHome() {
               </p>
             </div>
             <Link
-              href="/examdashboard/exams"
+              href={panelRoutes.exams}
               className="text-sm font-semibold text-primary transition-colors hover:text-primary/80"
             >
               مشاهده همه ←
@@ -208,7 +237,7 @@ export default function ExamDashboardHome() {
           ) : exams.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-gray-200 bg-white/60 px-6 py-14 text-center">
               <p className="text-gray-500">هنوز آزمونی ثبت نشده است.</p>
-              <Link href="/examdashboard/exams/new">
+              <Link href={panelRoutes.examsNew}>
                 <button
                   type="button"
                   className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-primary/10 px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary/20"

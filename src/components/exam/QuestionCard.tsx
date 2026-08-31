@@ -6,6 +6,7 @@ import { QuestionStatus } from "@/store/slices/examSlice";
 import ClockIcon from "../icons/clock/ClockIcon";
 import ExclamationMarkIcon from "../icons/exclamationMark/ExclamationMarkIcon";
 import QuestionImageLightbox from "./QuestionImageLightbox";
+import { EXAM_ANSWER_FLAG_LABELS } from "@/lib/exam/answerLabels";
 
 interface QuestionCardProps {
   question: Question;
@@ -39,21 +40,21 @@ export default function QuestionCard({
     if (hasAnswer || status === "answered") {
       items.push({
         key: "answered",
-        label: "پاسخ داده شده",
+        label: EXAM_ANSWER_FLAG_LABELS.answered,
         className: "bg-green-100 text-green-700",
       });
     }
     if (status === "doubtful") {
       items.push({
         key: "doubtful",
-        label: "شک دار",
+        label: EXAM_ANSWER_FLAG_LABELS.doubtful,
         className: "bg-yellow-100 text-yellow-700",
       });
     }
     if (status === "skipped") {
       items.push({
         key: "skipped",
-        label: "بعدا پاسخ می‌دهم",
+        label: EXAM_ANSWER_FLAG_LABELS.skipped,
         className: "bg-orange-100 text-orange-700",
       });
     }
@@ -195,7 +196,7 @@ export default function QuestionCard({
               : "bg-orange-50 text-orange-700 hover:bg-orange-100"
           }`}
         >
-          بعدا پاسخ می‌دهم
+          {EXAM_ANSWER_FLAG_LABELS.skipped}
           <ClockIcon height={20} width={20} fill="#ca3500" />
         </button>
         <button
@@ -207,7 +208,7 @@ export default function QuestionCard({
               : "bg-yellow-50 text-yellow-700 hover:bg-yellow-100"
           }`}
         >
-          شک دار
+          {EXAM_ANSWER_FLAG_LABELS.doubtful}
           <ExclamationMarkIcon fill="#a65f00" height={20} width={20} />
         </button>
       </div>

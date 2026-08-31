@@ -16,6 +16,8 @@ export async function PUT(request: Request) {
     const body = await request.json();
     const uuid = typeof body?.uuid === "string" ? body.uuid.trim() : "";
     const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const academicYear =
+      typeof body?.academicYear === "string" ? body.academicYear.trim() : "";
     const description =
       typeof body?.description === "string" ? body.description.trim() : "";
 
@@ -26,9 +28,16 @@ export async function PUT(request: Request) {
       );
     }
 
+    if (!academicYear) {
+      return NextResponse.json(
+        { message: "سال تحصیلی الزامی است" },
+        { status: 400 },
+      );
+    }
+
     const response = await axios.put(
       `${upstreamBaseUrl}/exam-panel/edit-exam-plan`,
-      { uuid, name, description },
+      { uuid, name, academicYear, description },
       { timeout: 15000, headers: cookie ? { cookie } : undefined },
     );
 
